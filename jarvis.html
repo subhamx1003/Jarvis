@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiSkFSVklTIiwic2hvcnRfbmFtZSI6IkpBUlZJUyIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMDAwODEwIiwidGhlbWVfY29sb3IiOiIjMDBkOWZmIn0=">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root{
+    --bg-deep:#00060a;
+    --bg-panel:#00121c;
+    --cyan:#00d9ff;
+    --cyan-dim:#0a5f78;
+    --cyan-glow:rgba(0,217,255,0.55);
+    --amber:#ff9d3d;
+    --text-dim:#5fb8cc;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:radial-gradient(ellipse at 50% 20%, #001a26 0%, var(--bg-deep) 65%, #000305 100%);
+    color:var(--cyan);
+    font-family:'Share Tech Mono', monospace;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #scan{
+    position:fixed;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,217,255,0.025) 0px, rgba(0,217,255,0.025) 1px, transparent 1px, transparent 3px);
+    z-index:50;
+    animation:flicker 6s infinite;
+  }
+  @keyframes flicker{
+    0%,96%,100%{opacity:1;}
+    97%{opacity:0.85;}
+    98%{opacity:1;}
+  }
+  .app{
+    position:relative;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    max-width:520px;
+    margin:0 auto;
+    padding:18px 16px 14px;
+  }
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom:1px solid var(--cyan-dim);
+    padding-bottom:10px;
+    margin-bottom:6px;
+  }
+  .brand{
+    font-family:'Orbitron',sans-serif;
+    font-weight:900;
+    font-size:22px;
+    letter-spacing:4px;
+    color:var(--cyan);
+    text-shadow:0 0 12px var(--cyan-glow);
+  }
+  .brand span{color:var(--amber);}
+  .status-tag{
+    font-size:10px;
+    letter-spacing:2px;
+    color:var(--text-dim);
+    border:1px solid var(--cyan-dim);
+    padding:3px 8px;
+    border-radius:2px;
+  }
+  .status-tag.live{color:#0f0;border-color:#0f0;animation:pulseTag 1.2s infinite;}
+  @keyframes pulseTag{50%{opacity:0.4;}}
+
+  .core-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:18px 0 10px;
+  }
+  .core{
+    position:relative;
+    width:200px;height:200px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ring{
+    position:absolute;border-radius:50%;
+    border:1px solid var(--cyan-dim);
+  }
+  .ring1{inset:0;}
+  .ring2{inset:18px;border-style:dashed;opacity:0.6;}
+  .ring3{inset:38px;}
+  .core.active .ring1{animation:spin 6s linear infinite;}
+  .core.active .ring2{animation:spin 4s linear infinite reverse;}
+  .core.active .ring3{animation:spin 9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .core-btn{
+    position:relative;
+    width:118px;height:118px;
+    border-radius:50%;
+    background:radial-gradient(circle at 45% 40%, #012230, #000a10 70%);
+    border:2px solid var(--cyan);
+    box-shadow:0 0 24px var(--cyan-glow), inset 0 0 20px rgba(0,217,255,0.25);
+    color:var(--cyan);
+    font-family:'Orbitron',sans-serif;
+    font-size:11px;
+    letter-spacing:2px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    transition:box-shadow .2s, transform .15s;
+  }
+  .core-btn:active{transform:scale(0.96);}
+  .core.active .core-btn{
+    box-shadow:0 0 40px var(--cyan-glow), 0 0 80px var(--cyan-glow), inset 0 0 26px rgba(0,217,255,0.4);
+    animation:breathe 1.4s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{box-shadow:0 0 30px var(--cyan-glow), inset 0 0 20px rgba(0,217,255,0.3);}
+    50%{box-shadow:0 0 55px var(--cyan-glow), 0 0 90px var(--cyan-glow), inset 0 0 30px rgba(0,217,255,0.5);}
+  }
+  .bars{
+    display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:6px;
+  }
+  .bars span{
+    width:3px;background:var(--cyan);opacity:0.3;height:4px;
+    box-shadow:0 0 4px var(--cyan);
+  }
+  .core.active .bars span{animation:eq 0.9s ease-in-out infinite;opacity:1;}
+  .bars span:nth-child(1){animation-delay:0s;}
+  .bars span:nth-child(2){animation-delay:0.1s;}
+  .bars span:nth-child(3){animation-delay:0.2s;}
+  .bars span:nth-child(4){animation-delay:0.3s;}
+  .bars span:nth-child(5){animation-delay:0.15s;}
+  @keyframes eq{0%,100%{height:4px;}50%{height:24px;}}
+
+  .transcript-zone{
+    flex:1;
+    overflow-y:auto;
+    margin:10px 0;
+    padding-right:2px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .transcript-zone::-webkit-scrollbar{width:3px;}
+  .transcript-zone::-webkit-scrollbar-thumb{background:var(--cyan-dim);}
+
+  .line{
+    font-size:13px;
+    line-height:1.5;
+    padding:8px 12px;
+    border-left:2px solid var(--cyan-dim);
+    background:rgba(0,217,255,0.04);
+    animation:fadeIn .3s ease;
+  }
+  .line.you{
+    color:#cdeffa;
+    border-left-color:var(--amber);
+  }
+  .line.you::before{content:"YOU  ";color:var(--amber);font-weight:bold;letter-spacing:1px;}
+  .line.jarvis::before{content:"JARVIS  ";color:var(--cyan);font-weight:bold;letter-spacing:1px;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .hint{
+    text-align:center;color:var(--text-dim);font-size:11px;
+    letter-spacing:1px;margin-top:2px;min-height:14px;
+  }
+
+  .cmd-strip{
+    display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;
+    border-top:1px solid var(--cyan-dim);
+  }
+  .cmd-strip::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;
+    font-size:10px;letter-spacing:1px;
+    border:1px solid var(--cyan-dim);
+    color:var(--text-dim);
+    padding:6px 10px;border-radius:2px;
+    background:transparent;
+    font-family:'Share Tech Mono',monospace;
+  }
+  .chip:active{background:rgba(0,217,255,0.15);}
+
+  .footer-controls{
+    display:flex;gap:8px;margin-top:8px;
+  }
+  .mini-btn{
+    flex:1;
+    background:transparent;
+    border:1px solid var(--cyan-dim);
+    color:var(--text-dim);
+    padding:9px;
+    font-family:'Share Tech Mono',monospace;
+    font-size:11px;letter-spacing:1px;
+    border-radius:2px;
+  }
+  .mini-btn.on{color:var(--cyan);border-color:var(--cyan);}
+</style>
+</head>
+<body>
+<div id="scan"></div>
+<div class="app">
+  <header>
+    <div class="brand">J<span>.</span>A<span>.</span>R<span>.</span>V<span>.</span>I<span>.</span>S<span>.</span></div>
+    <div class="status-tag" id="statusTag">STANDBY</div>
+  </header>
+
+  <div class="core-wrap">
+    <div class="core" id="core">
+      <div class="ring ring1"></div>
+      <div class="ring ring2"></div>
+      <div class="ring ring3"></div>
+      <button class="core-btn" id="coreBtn">TAP TO<br>ACTIVATE</button>
+    </div>
+    <div class="bars" id="bars">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="hint" id="hint">Say "Jarvis" isn't required — just tap and speak</div>
+  </div>
+
+  <div class="transcript-zone" id="transcript"></div>
+
+  <div class="cmd-strip">
+    <button class="chip" data-cmd="time">TIME</button>
+    <button class="chip" data-cmd="date">DATE</button>
+    <button class="chip" data-cmd="search">GOOGLE SEARCH</button>
+    <button class="chip" data-cmd="youtube">OPEN YOUTUBE</button>
+    <button class="chip" data-cmd="joke">TELL A JOKE</button>
+    <button class="chip" data-cmd="calc">CALCULATE</button>
+    <button class="chip" data-cmd="wiki">WIKIPEDIA</button>
+  </div>
+
+  <div class="footer-controls">
+    <button class="mini-btn on" id="voiceToggle">🔊 VOICE: ON</button>
+    <button class="mini-btn" id="contToggle">↻ CONTINUOUS: OFF</button>
+  </div>
+</div>
+
+<script>
+const transcriptEl = document.getElementById('transcript');
+const coreBtn = document.getElementById('coreBtn');
+const core = document.getElementById('core');
+const statusTag = document.getElementById('statusTag');
+const hint = document.getElementById('hint');
+const voiceToggle = document.getElementById('voiceToggle');
+const contToggle = document.getElementById('contToggle');
+
+let voiceOn = true;
+let continuousMode = false;
+let listening = false;
+
+function addLine(text, who){
+  const div = document.createElement('div');
+  div.className = 'line ' + who;
+  div.textContent = text;
+  transcriptEl.appendChild(div);
+  transcriptEl.scrollTop = transcriptEl.scrollHeight;
+}
+
+function speak(text){
+  addLine(text, 'jarvis');
+  if(!voiceOn || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1;
+  u.pitch = 0.85;
+  u.lang = 'en-IN';
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find(v => /en-IN|en-GB|Google UK English Male/i.test(v.name + v.lang));
+  if(preferred) u.voice = preferred;
+  window.speechSynthesis.speak(u);
+}
+
+// Greet on load
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    addLine('Systems online. I am ready when you are, sir.', 'jarvis');
+  }, 400);
+});
+
+// ---- Speech Recognition setup ----
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let supported = !!SpeechRecognition;
+
+if(supported){
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    listening = true;
+    core.classList.add('active');
+    statusTag.textContent = 'LISTENING';
+    statusTag.classList.add('live');
+    hint.textContent = 'Listening...';
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    core.classList.remove('active');
+    statusTag.textContent = 'STANDBY';
+    statusTag.classList.remove('live');
+    hint.textContent = 'Tap the core and speak';
+    if(continuousMode){
+      setTimeout(() => { try{ recognition.start(); }catch(e){} }, 600);
+    }
+  };
+
+  recognition.onerror = (e) => {
+    listening = false;
+    core.classList.remove('active');
+    statusTag.textContent = 'STANDBY';
+    statusTag.classList.remove('live');
+    if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      hint.textContent = 'Microphone permission denied';
+      addLine('I need microphone access to hear you. Please allow it in your browser settings.', 'jarvis');
+    } else if(e.error !== 'no-speech' && e.error !== 'aborted'){
+      hint.textContent = 'Error: ' + e.error;
+    }
+  };
+
+  recognition.onresult = (event) => {
+    const said = event.results[0][0].transcript;
+    addLine(said, 'you');
+    handleCommand(said.toLowerCase().trim());
+  };
+} else {
+  hint.textContent = 'Voice recognition not supported in this browser — try Chrome';
+}
+
+coreBtn.addEventListener('click', () => {
+  if(!supported){
+    addLine('Speech recognition is not available in this browser. Please use Chrome on desktop or Android.', 'jarvis');
+    return;
+  }
+  if(listening){
+    recognition.stop();
+  } else {
+    try{ recognition.start(); }catch(e){}
+  }
+});
+
+voiceToggle.addEventListener('click', () => {
+  voiceOn = !voiceOn;
+  voiceToggle.textContent = voiceOn ? '🔊 VOICE: ON' : '🔇 VOICE: OFF';
+  voiceToggle.classList.toggle('on', voiceOn);
+  if(!voiceOn) window.speechSynthesis.cancel();
+});
+
+contToggle.addEventListener('click', () => {
+  continuousMode = !continuousMode;
+  contToggle.textContent = continuousMode ? '↻ CONTINUOUS: ON' : '↻ CONTINUOUS: OFF';
+  contToggle.classList.toggle('on', continuousMode);
+  if(continuousMode && !listening && supported){
+    try{ recognition.start(); }catch(e){}
+  }
+});
+
+// ---- Quick command chips ----
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const cmd = chip.dataset.cmd;
+    const map = {
+      time: 'what is the time',
+      date: 'what is the date',
+      search: 'search for',
+      youtube: 'open youtube',
+      joke: 'tell me a joke',
+      calc: 'calculate 12 times 8',
+      wiki: 'wikipedia india'
+    };
+    const phrase = map[cmd];
+    addLine(phrase, 'you');
+    handleCommand(phrase);
+  });
+});
+
+// ---- Command handling ----
+const jokes = [
+  "I would tell you a UDP joke, but you might not get it.",
+  "There are 10 types of people in the world: those who understand binary, and those who don't.",
+  "I told my computer I needed a break, and it said 'no problem, I'll go to sleep.'",
+  "Why do programmers prefer dark mode? Because light attracts bugs.",
+  "I am fluent in over six million forms of sarcasm, sir."
+];
+
+function handleCommand(cmd){
+  if(cmd.includes('time')){
+    const now = new Date();
+    speak(`The time is ${now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'})}.`);
+    return;
+  }
+  if(cmd.includes('date') || cmd.includes('today')){
+    const now = new Date();
+    speak(`Today is ${now.toLocaleDateString('en-IN', {weekday:'long', year:'numeric', month:'long', day:'numeric'})}.`);
+    return;
+  }
+  if(cmd.includes('joke')){
+    speak(jokes[Math.floor(Math.random()*jokes.length)]);
+    return;
+  }
+  if(cmd.startsWith('calculate') || cmd.includes('what is') && /[\d]/.test(cmd)){
+    const result = tryCalculate(cmd);
+    if(result !== null){
+      speak(`That comes to ${result}.`);
+      return;
+    }
+  }
+  if(cmd.includes('open youtube')){
+    speak('Opening YouTube for you.');
+    window.open('https://www.youtube.com', '_blank');
+    return;
+  }
+  if(cmd.includes('open google')){
+    speak('Opening Google.');
+    window.open('https://www.google.com', '_blank');
+    return;
+  }
+  if(cmd.includes('search for') || cmd.startsWith('search')){
+    const query = cmd.replace('search for', '').replace('search', '').trim();
+    if(query){
+      speak(`Searching the web for ${query}.`);
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank');
+    } else {
+      speak('What would you like me to search for?');
+    }
+    return;
+  }
+  if(cmd.includes('wikipedia')){
+    const query = cmd.replace('wikipedia', '').trim();
+    if(query){
+      speak(`Pulling up the Wikipedia page for ${query}.`);
+      window.open('https://en.wikipedia.org/wiki/' + encodeURIComponent(query.replace(/\s+/g,'_')), '_blank');
+    } else {
+      speak('Which topic should I look up on Wikipedia?');
+    }
+    return;
+  }
+  if(cmd.includes('who are you') || cmd.includes('your name')){
+    speak("I am JARVIS, your personal voice assistant, running right here in your browser.");
+    return;
+  }
+  if(cmd.includes('hello') || cmd.includes('hi jarvis') || cmd.includes('hey jarvis')){
+    speak('At your service.');
+    return;
+  }
+  if(cmd.includes('thank')){
+    speak("Always a pleasure, sir.");
+    return;
+  }
+  // Fallback
+  speak(`I heard: "${cmd}". I don't have a command for that yet, but you can extend my code to teach me.`);
+}
+
+function tryCalculate(text){
+  let expr = text
+    .replace(/what is|calculate/g, '')
+    .replace(/plus|add/g, '+')
+    .replace(/minus|subtract/g, '-')
+    .replace(/times|multiplied by|multiply/g, '*')
+    .replace(/divided by|divide/g, '/')
+    .trim();
+  if(!/^[0-9+\-*/.\s()]+$/.test(expr) || expr.length === 0) return null;
+  try{
+    // eslint-disable-next-line no-eval
+    const result = Function('"use strict";return (' + expr + ')')();
+    if(typeof result === 'number' && isFinite(result)) return result;
+  }catch(e){ return null; }
+  return null;
+}
+</script>
+</body>
+</html>
